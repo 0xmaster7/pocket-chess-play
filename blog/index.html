@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pocket Chess · A tiny engine takes on Level 6</title>
+<title>Pocket Classic beats Stockfish Level 8</title>
 <style>
 :root{color-scheme:light;--paper:#f5f2e9;--ink:#20291e;--muted:#52624c;--line:#bfc6b5;--accent:#315e3d;--soft:#e6ecdf;--win:#326b46;--draw:#d4b66c;--loss:#b85c48}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}main{max-width:880px;margin:auto;padding:clamp(20px,5vw,56px)}header{padding:12px 0 32px;border-bottom:1px solid var(--line)}.brand{display:flex;justify-content:space-between;gap:12px;align-items:center;color:var(--accent);font-weight:700}.icon{font-size:36px;line-height:1;color:var(--accent)}h1,h2{font-family:Georgia,serif;line-height:1.02;letter-spacing:-.05em;margin:.36em 0}h1{font-size:clamp(44px,9vw,84px);max-width:720px}h2{font-size:clamp(30px,5vw,46px)}p{max-width:65ch;margin:.75em 0}header p{color:var(--muted);font-size:1.11em}section{padding:30px 0;border-bottom:1px solid var(--line)}a{color:var(--accent);text-underline-offset:3px}.metrics,.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}.metric,.step{background:var(--soft);padding:15px;border-radius:6px}.metric b{display:block;font:700 clamp(24px,5vw,44px)/1 Georgia,serif;margin-bottom:7px}.metric span,.step span,.fine{font-size:.9em;color:var(--muted)}.step b,.step span{display:block}.step b{margin-bottom:.25em}.step b span{display:inline;font-size:1.25em;margin-right:.3em;color:var(--accent)}figure{margin:22px 0}.stack{display:flex;height:28px;overflow:hidden;border-radius:4px;background:var(--soft)}.win{background:var(--win)}.draw{background:var(--draw)}.loss{background:var(--loss)}.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px}.legend i{display:inline-block;width:11px;height:11px;margin-right:5px;border-radius:2px}.axis{background:var(--soft);border-radius:3px;overflow:hidden;height:12px}.axis i{display:block;height:100%;background:var(--win)}.axis .ref{background:#778675}.row{display:grid;grid-template-columns:minmax(100px,170px) 1fr 90px;align-items:center;gap:10px;margin:8px 0}video{display:block;width:min(100%,375px);border-radius:8px;background:#141912}.links{display:flex;gap:16px;flex-wrap:wrap}.fine{margin-top:12px}code{overflow-wrap:anywhere}@media(max-width:470px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:1fr}.row{grid-template-columns:105px 1fr 65px}}
@@ -13,25 +13,14 @@
 <main>
 <header>
 <div class="brand"><span>Pocket Chess</span><span class="icon" aria-hidden="true">♞</span></div>
-<h1>A tiny engine takes on Level 6</h1>
-<p>How we trimmed Weiss into an offline chess engine and tested it head-to-head against Stockfish.</p>
+<h1>Pocket Classic beats Stockfish Level 8</h1>
+<p>A 158 KB offline engine won 347 of 400 games against Stockfish 17.1 Skill Level 8.</p>
 <div class="metrics">
-<div class="metric"><b id="size">—</b><span>Linux executable</span></div>
-<div class="metric"><b id="rate">—</b><span>Games won outright</span></div>
-<div class="metric"><b id="time">—</b><span>Median move on the VM</span></div>
+<div class="metric"><b>158.47 KB</b><span>Pocket Classic Linux executable</span></div>
+<div class="metric"><b>86.75%</b><span>Games won outright at Level 8</span></div>
+<div class="metric"><b>101.5 ms</b><span>Median move at Level 8</span></div>
 </div>
 </header>
-<section>
-<h2>The match</h2>
-<p id="sample"></p>
-<figure>
-<div class="stack" id="outcome" role="img"></div>
-<figcaption class="legend" id="legend"></figcaption>
-</figure>
-<p id="confidence"></p>
-<p class="fine">Both engines ran single-threaded with a 1 MiB cache and the same UCI move-time request. The opponent was Stockfish 17.1 AVX2 with <code>Skill Level = 6</code>. The runner used normal chess results and valid draw claims. Games reaching the 400-ply cap were recorded as draws.</p>
-</section>
-
 <section>
   <h2>Level 8 in 400 games</h2>
   <p>Pocket Classic is a separate, 158,472-byte native Linux build based on Stockfish 11's classical engine. It uses zero neural weights. We removed the external tablebase reader and set the search cache to 1 MiB.</p>
@@ -48,6 +37,18 @@
   <div class="links"><a href="../index.html">Play Pocket Chess</a><a href="level8-results.json">Download benchmark results</a><a href="level8-games.pgn">Download the 400 games</a></div>
 </section>
 <section>
+<h2>The original Weiss build at Level 6</h2>
+<p>The 51.49 KB Weiss-based Pocket Chess build played this earlier match with 50 ms per move.</p>
+<p id="sample"></p>
+<figure>
+<div class="stack" id="outcome" role="img"></div>
+<figcaption class="legend" id="legend"></figcaption>
+</figure>
+<p id="confidence"></p>
+<p class="fine">Both engines ran single-threaded with a 1 MiB cache and the same UCI move-time request. The opponent was Stockfish 17.1 AVX2 with <code>Skill Level = 6</code>. The runner used normal chess results and valid draw claims. Games reaching the 400-ply cap were recorded as draws.</p>
+</section>
+
+<section>
 <h2>From position to move</h2>
 <div class="steps" aria-label="Chess engine search pipeline">
 <div class="step"><b><span aria-hidden="true">♙</span> Generate</b><span>Bitboards represent sets of squares. The engine uses them to generate candidate moves and check king safety.</span></div>
@@ -57,21 +58,21 @@
 <p>Search starts shallow and goes deeper while time remains. At the leaves, a short search over tactical moves helps avoid judging a position in the middle of a capture sequence. The engine returns the best move from its last completed search.</p>
 </section>
 <section>
-<h2>What fit in the binary</h2>
+<h2>What fit in the original Weiss build</h2>
 <p id="opponent-size"></p>
 <p id="net-size"></p>
 <figure id="sizes" aria-label="Executable size comparison"></figure>
 <p>We started with <a href="https://github.com/TerjeKir/weiss/tree/v1.4">Terje Kirstihagen’s Weiss 1.4</a>. Dropping the online opening lookup and endgame tablebase reader removed about a quarter of the executable. The build also optimizes for size and strips debug symbols. The evaluation tables are compiled in, so the engine needs no model download or auxiliary data. With the same depth, thread count and hash size, both builds visited 786,043 nodes across the 50 built-in test positions.</p>
 </section>
 <section>
-<h2>How fast did it move?</h2>
+<h2>Move times for the original Weiss build</h2>
 <figure id="latency" aria-label="Move latency on the VM"></figure>
 <p id="tail" class="fine"></p>
 <p id="phone">Pocket used 6.4 MiB of peak RAM in a separate depth-9 test on the VM. The Android builds target API 23 on arm64 and ARMv7. Emulator checks cover process startup and legal move output. Real 2016-era phone latency, battery use, and sustained match strength still need device measurements.</p>
 </section>
 <section id="replay">
-<h2>Replay a win</h2>
-<p>One recorded game from the match, sped up for viewing. The generated PGN contains the full match.</p>
+<h2>Replay a Level 6 win</h2>
+<p>A recorded win by the original Weiss build, sped up for viewing.</p>
 <video controls preload="none" playsinline aria-label="Accelerated replay of a Pocket Chess win" poster="replay-poster.jpg" src="replay.mp4"></video>
 </section>
 <section>
@@ -150,9 +151,6 @@ const r = JSON.parse(document.querySelector('#results').textContent);
 const fmt = new Intl.NumberFormat('en-US', {maximumFractionDigits: 1});
 const p = x => fmt.format(100 * x) + '%';
 const set = (id, value) => document.querySelector('#' + id).textContent = value;
-set('size', fmt.format(r.builds.linux_bytes / 1000) + ' KB');
-set('rate', p(r.win_rate));
-set('time', fmt.format(r.timing.Pocket.median_ms) + ' ms');
 const progress = r.games === r.target_games ? '' : ' This is an interim snapshot of the planned ' + r.target_games + ' games.';
 set('sample', 'We played ' + r.games + ' games from ' + r.games / 2 + ' openings, with colors reversed for every opening. Both sides received a ' + r.budget_ms + ' ms move-time request.' + progress);
 set('confidence', 'Pocket scored ' + p(r.score) + ' with draws worth half a point. Its outright win rate was ' + p(r.win_rate) + ' (95% paired bootstrap interval ' + r.win_rate_ci95.map(p).join('–') + ').');
