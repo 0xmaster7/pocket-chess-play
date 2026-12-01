@@ -88,6 +88,9 @@ h2 { font-size: 1rem; line-height: 1.25; margin: 0 0 12px; font-weight: 700; }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .actions button:first-child { background: var(--accent); color: #261e16; border-color: var(--accent); font-weight: 700; }
 button:disabled { opacity: .45; cursor: default; }
+.square:disabled { opacity: 1; }
+.square.mated:disabled { background: #bc6256; }
+.status.finished { font-weight: 700; color: var(--accent); }
 .moves { margin: 0; max-height: min(34vh, 290px); overflow: auto; padding-left: 1.8em; font-variant-numeric: tabular-nums; }
 .moves li span { display: inline-block; min-width: 3.7em; }
 .empty { color: var(--muted); margin: 0; }
@@ -3588,9 +3591,11 @@ function moveSound(captured) {
 function render() {
   ui['engine-side'].textContent = side === 'w' ? 'Black' : 'White';
   ui['player-side'].textContent = side === 'w' ? 'White' : 'Black';
+  const finished = game.isGameOver();
+  const checkmate = game.isCheckmate();
   const history = game.history({verbose:true});
   const last = history.at(-1);
-  const targets = selected ? game.moves({square:selected, verbose:true}) : [];
+  const targets = !finished && selected ? game.moves({square:selected, verbose:true}) : [];
   const rows = side === 'w' ? '87654321' : '12345678';
   const cols = side === 'w' ? files : [...files].reverse().join('');
   const focus = document.activeElement?.dataset?.square;
@@ -3601,13 +3606,15 @@ function render() {
       const piece = game.get(square);
       const button = document.createElement('button');
       button.type = 'button';
+      button.disabled = finished;
       button.dataset.square = square;
       button.className = 'square ' + ((line+column)%2 ? 'dark' : 'light');
       if (last && (last.from === square || last.to === square)) button.classList.add('last');
-      if (selected === square) button.classList.add('selected');
+      if (!finished && selected === square) button.classList.add('selected');
+      if (checkmate && piece?.type === 'k' && piece.color === game.turn()) button.classList.add('mated');
       if (targets.some(move => move.to === square)) button.classList.add('target', ...(piece ? ['capture'] : []));
       button.setAttribute('aria-label', square + (piece ? ', ' + (piece.color==='w' ? 'white ' : 'black ') + names[piece.type] : ''));
-      button.setAttribute('aria-pressed', String(selected === square));
+      button.setAttribute('aria-pressed', String(!finished && selected === square));
       if (piece) {
         const symbol = document.createElement('span');
         symbol.className = 'piece ' + (piece.color==='w' ? 'white' : 'black');
@@ -3639,11 +3646,11 @@ function render() {
   }
   ui.moves.scrollTop = ui.moves.scrollHeight;
   ui['empty-moves'].hidden = history.length !== 0;
-  ui.undo.disabled = history.length === 0;
-  ui.status.textContent = engineError ||
-    (game.isCheckmate() ? (game.turn() === side ? 'Pocket Classic wins by checkmate.' : 'You win by checkmate.') :
+  ui.undo.disabled = finished || history.length === 0;
+  ui.status.classList.toggle('finished', finished);
+  ui.status.textContent = checkmate ? (game.turn() === side ? 'Checkmate. You lose.' : 'Checkmate. You win.') :
     game.isDraw() ? (game.isStalemate() ? 'Draw by stalemate.' : 'Draw.') :
-    !ready ? 'Starting engine…' : busy ? 'Pocket Classic is thinking…' :
+    engineError || (!ready ? 'Starting engine…' : busy ? 'Pocket Classic is thinking…' :
     game.isCheck() ? 'Your king is in check.' : 'Your move.');
 }
 
@@ -3694,6 +3701,7 @@ worker.onmessage = ({data}) => {
 };
 
 function play(move) {
+  if (game.isGameOver()) return;
   const played = game.move({from:move.from,to:move.to,promotion:move.promotion});
   moveSound(played.captured);
   selected = null;
@@ -3732,9 +3740,12 @@ function newGame() {
   reply();
 }
 ui['new-game'].addEventListener('click', newGame);
-ui.color.addEventListener('change', newGame);
+ui.color.addEventListener('change', () => {
+  if (!game.isGameOver()) newGame();
+});
 ui.difficulty.addEventListener('change', storeGame);
 ui.undo.addEventListener('click', () => {
+  if (game.isGameOver()) return;
   ++turn;
   busy = false;
   engineError = '';
