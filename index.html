@@ -54,8 +54,8 @@ main { display: grid; grid-template-columns: minmax(0, min(66vw, 900px)) minmax(
   place-items: center;
   overflow: hidden;
   font-family: "DejaVu Sans", "Segoe UI Symbol", "Apple Symbols", serif;
-  font-size: clamp(24px, 5.7vw, 76px);
-  font-size: clamp(19px, 9.1cqw, 82px);
+  font-size: clamp(25px, 6.1vw, 82px);
+  font-size: clamp(20px, 9.8cqw, 89px);
   line-height: 1;
   touch-action: manipulation;
   cursor: pointer;
@@ -83,6 +83,8 @@ h2 { font-size: 1rem; line-height: 1.25; margin: 0 0 12px; font-weight: 700; }
 .control { display: grid; gap: 5px; margin-bottom: 12px; }
 .control label { color: var(--muted); font-size: .9rem; }
 .control select, .actions button, dialog button { padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); }
+.sound-setting { display: flex; align-items: center; gap: 7px; margin: 0 0 12px; color: var(--muted); font-size: .9rem; }
+.sound-setting input { accent-color: var(--accent); }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .actions button:first-child { background: var(--accent); color: #261e16; border-color: var(--accent); font-weight: 700; }
 button:disabled { opacity: .45; cursor: default; }
@@ -115,6 +117,7 @@ dialog::backdrop { background: #120d0ab0; }
 <section><h2>Settings</h2>
 <div class="control"><label for="color">Play as</label><select id="color"><option value="w">White</option><option value="b">Black</option></select></div>
 <div class="control"><label for="difficulty">Engine strength</label><select id="difficulty"><option value="0">Beginner</option><option value="5">Casual</option><option value="12">Club</option><option value="20" selected>Full strength</option></select></div>
+<label class="sound-setting"><input id="sound" type="checkbox" checked> Move sounds</label>
 <div class="actions"><button id="new-game">New game</button><button id="undo">Take back</button></div>
 </section>
 <section><h2>Moves</h2><p class="empty" id="empty-moves">No moves yet</p><ol class="moves" id="moves"></ol></section>
@@ -3522,7 +3525,7 @@ let promotionMoves = [];
 function storeGame() {
   try {
     localStorage.setItem(storageKey, JSON.stringify({
-      pgn: game.pgn(), side, difficulty: ui.difficulty.value,
+      pgn: game.pgn(), side, difficulty: ui.difficulty.value, sound: ui.sound.checked,
     }));
   } catch {}
 }
@@ -3530,12 +3533,56 @@ try {
   const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
   if (saved) {
     game.loadPgn(saved.pgn);
+    ui.sound.checked = saved.sound !== false;
     side = saved.side === 'b' ? 'b' : 'w';
     ui.color.value = side;
     if (['0','5','12','20'].includes(saved.difficulty)) ui.difficulty.value = saved.difficulty;
   }
 } catch {
   game.reset();
+}
+
+// Short wooden taps, synthesized locally so the game needs no audio downloads.
+let audio;
+const sounds = new Map();
+function unlockSound() {
+  if (!ui.sound.checked) return;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  try {
+    audio ||= new Audio();
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+  } catch {}
+}
+document.addEventListener('pointerdown', unlockSound);
+document.addEventListener('keydown', unlockSound);
+ui.sound.addEventListener('change', () => { unlockSound(); storeGame(); });
+
+function moveSound(captured) {
+  if (!ui.sound.checked || !audio || audio.state === 'closed') return;
+  const capture = Boolean(captured);
+  if (!sounds.has(capture)) {
+    const rate = audio.sampleRate;
+    const buffer = audio.createBuffer(1, Math.ceil(rate * (capture ? .14 : .09)), rate);
+    const samples = buffer.getChannelData(0);
+    let noise = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / rate;
+      noise = .72 * noise + .28 * (Math.random() * 2 - 1);
+      const pitch = capture ? 260 : 490;
+      const wood = Math.sin(2 * Math.PI * pitch * t) * Math.exp(-t * (capture ? 52 : 83));
+      const click = noise * Math.exp(-t * 145);
+      const impact = capture && t >= .018
+        ? .19 * Math.sin(2 * Math.PI * 174 * (t - .018)) * Math.exp(-(t - .018) * 64)
+        : 0;
+      samples[i] = Math.min(1, t * 2600) * (.27 * wood + .42 * click + impact);
+    }
+    sounds.set(capture, buffer);
+  }
+  const source = audio.createBufferSource();
+  source.buffer = sounds.get(capture);
+  source.connect(audio.destination);
+  source.start();
 }
 
 function render() {
@@ -3637,7 +3684,8 @@ worker.onmessage = ({data}) => {
   busy = false;
   try {
     if (data.error || !data.move) throw Error();
-    game.move({from:data.move.slice(0,2),to:data.move.slice(2,4),promotion:data.move[4]});
+    const move = game.move({from:data.move.slice(0,2),to:data.move.slice(2,4),promotion:data.move[4]});
+    moveSound(move.captured);
     storeGame();
   } catch {
     engineError = 'The engine could not return a legal move. Start a new game to try again.';
@@ -3646,7 +3694,8 @@ worker.onmessage = ({data}) => {
 };
 
 function play(move) {
-  game.move({from:move.from,to:move.to,promotion:move.promotion});
+  const played = game.move({from:move.from,to:move.to,promotion:move.promotion});
+  moveSound(played.captured);
   selected = null;
   storeGame();
   reply();
