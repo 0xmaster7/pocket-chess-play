@@ -1,0 +1,64 @@
+{
+  "games": 400,
+  "target_games": 400,
+  "win": 347,
+  "draw": 36,
+  "loss": 17,
+  "colors": {
+    "white": {
+      "win": 171,
+      "draw": 23,
+      "loss": 6
+    },
+    "black": {
+      "win": 176,
+      "draw": 13,
+      "loss": 11
+    }
+  },
+  "win_rate": 0.8675,
+  "score": 0.9125,
+  "win_rate_ci95": [
+    0.8325,
+    0.9
+  ],
+  "score_ci95": [
+    0.88875,
+    0.935
+  ],
+  "timing": {
+    "Pocket": {
+      "moves": 18176,
+      "median_ms": 101.499,
+      "p95_ms": 109.071,
+      "max_ms": 207.986,
+      "over_budget": 17448
+    },
+    "Stockfish": {
+      "moves": 18009,
+      "median_ms": 101.243,
+      "p95_ms": 109.325,
+      "max_ms": 206.346,
+      "over_budget": 17392
+    }
+  },
+  "budget_ms": 100,
+  "terminations": {
+    "CHECKMATE": 364,
+    "THREEFOLD_REPETITION": 32,
+    "INSUFFICIENT_MATERIAL": 3,
+    "FIFTY_MOVES": 1
+  },
+  "builds": {
+    "stockfish_bytes": 78768416,
+    "linux_bytes": 158472,
+    "armv7_bytes": 626604,
+    "arm64_bytes": 891344
+  },
+  "binary_sha256": {
+    "linux": "8fe2a7302a242b269983fddb25c54aacfb3f5def2bdebab771c06337b9fdfef4",
+    "armv7": "8747875a3c51fdff264b14c23e93c1fe104b339ac0588f9f8354f60c57650b30",
+    "arm64": "9084072653913f818133e0ecb767fc48a981d7b70025086cdcfbe5760c649988"
+  },
+  "opponent_skill": 8
+}
