@@ -238,6 +238,6 @@ ui.undo.addEventListener('click', () => {
 if (location.protocol === 'file:' || location.hostname === 'pocket.local') {
   for (const id of ['article','offline-download','android-download','windows-download','source']) ui[id].hidden = true;
 } else if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 }
 render();
