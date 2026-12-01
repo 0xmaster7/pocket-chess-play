@@ -83,8 +83,10 @@ h2 { font-size: 1rem; line-height: 1.25; margin: 0 0 12px; font-weight: 700; }
 .control { display: grid; gap: 5px; margin-bottom: 12px; }
 .control label { color: var(--muted); font-size: .9rem; }
 .control select, .actions button, dialog button { padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); }
-.sound-setting { display: flex; align-items: center; gap: 7px; margin: 0 0 12px; color: var(--muted); font-size: .9rem; }
-.sound-setting input { accent-color: var(--accent); }
+.select-wrap { position: relative; }
+.select-wrap select { appearance: none; width: 100%; padding-inline-end: 36px; cursor: pointer; }
+.select-wrap::after { content: ""; position: absolute; inset-inline-end: 14px; top: 50%; width: 7px; height: 7px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+.select-wrap select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .actions button:first-child { background: var(--accent); color: #261e16; border-color: var(--accent); font-weight: 700; }
 button:disabled { opacity: .45; cursor: default; }
@@ -118,15 +120,14 @@ dialog::backdrop { background: #120d0ab0; }
 <aside class="side" aria-label="Game controls">
 <section class="status-card"><p class="status" id="status" role="status">Starting engine…</p></section>
 <section><h2>Settings</h2>
-<div class="control"><label for="color">Play as</label><select id="color"><option value="w">White</option><option value="b">Black</option></select></div>
-<div class="control"><label for="difficulty">Engine strength</label><select id="difficulty"><option value="0">Beginner</option><option value="5">Casual</option><option value="12">Club</option><option value="20" selected>Full strength</option></select></div>
-<label class="sound-setting"><input id="sound" type="checkbox" checked> Move sounds</label>
+<div class="control"><label for="color">Play as</label><div class="select-wrap"><select id="color"><option value="w">White</option><option value="b">Black</option></select></div></div>
+<div class="control"><label for="difficulty">Engine strength</label><div class="select-wrap"><select id="difficulty"><option value="0">Beginner</option><option value="5">Casual</option><option value="12">Club</option><option value="20" selected>Full strength</option></select></div></div>
 <div class="actions"><button id="new-game">New game</button><button id="undo">Take back</button></div>
 </section>
 <section><h2>Moves</h2><p class="empty" id="empty-moves">No moves yet</p><ol class="moves" id="moves"></ol></section>
 </aside>
 </main>
-<footer><span>Engine runs offline</span><a id="offline-download" href="index.html" download="pocket-chess.html">Download offline HTML</a><a id="android-download" href="downloads/pocket-chess-android.apk" download>Android APK</a><a id="windows-download" href="downloads/pocket-chess-windows-x64.exe" download>Windows launcher</a><a id="source" href="pocket-chess-source.zip" download>Source and licenses</a></footer>
+<footer><span>Engine runs offline</span><a id="offline-download" href="index.html" download="pocket-chess.html">Download offline HTML</a><a id="android-download" href="downloads/pocket-chess-android.apk" download>Android APK</a><a id="windows-download" href="downloads/pocket-chess-windows-x64.exe" download>Windows launcher</a><a id="source" href="https://github.com/0xmaster7/pocket-chess-play/tree/main/source">Source and licenses</a></footer>
 <dialog id="promotion"><form method="dialog"><h2>Promote pawn</h2><div class="promote"><button value="q">Queen</button><button value="r">Rook</button><button value="b">Bishop</button><button value="n">Knight</button></div></form></dialog>
 <script>const Chess = (() => { const exports = {};
 'use strict';
@@ -3528,7 +3529,7 @@ let promotionMoves = [];
 function storeGame() {
   try {
     localStorage.setItem(storageKey, JSON.stringify({
-      pgn: game.pgn(), side, difficulty: ui.difficulty.value, sound: ui.sound.checked,
+      pgn: game.pgn(), side, difficulty: ui.difficulty.value,
     }));
   } catch {}
 }
@@ -3536,7 +3537,6 @@ try {
   const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
   if (saved) {
     game.loadPgn(saved.pgn);
-    ui.sound.checked = saved.sound !== false;
     side = saved.side === 'b' ? 'b' : 'w';
     ui.color.value = side;
     if (['0','5','12','20'].includes(saved.difficulty)) ui.difficulty.value = saved.difficulty;
@@ -3549,7 +3549,6 @@ try {
 let audio;
 const sounds = new Map();
 function unlockSound() {
-  if (!ui.sound.checked) return;
   const Audio = window.AudioContext || window.webkitAudioContext;
   if (!Audio) return;
   try {
@@ -3559,10 +3558,9 @@ function unlockSound() {
 }
 document.addEventListener('pointerdown', unlockSound);
 document.addEventListener('keydown', unlockSound);
-ui.sound.addEventListener('change', () => { unlockSound(); storeGame(); });
 
 function moveSound(captured) {
-  if (!ui.sound.checked || !audio || audio.state === 'closed') return;
+  if (!audio || audio.state === 'closed') return;
   const capture = Boolean(captured);
   if (!sounds.has(capture)) {
     const rate = audio.sampleRate;

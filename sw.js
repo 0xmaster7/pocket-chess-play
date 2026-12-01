@@ -1,4 +1,4 @@
-const key = 'pocket-chess-v5';
+const key = 'pocket-chess-v6';
 const home = new URL('./', self.registration.scope);
 const index = new URL('index.html', home);
 self.addEventListener('install', event => {
